@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>숲속 열쇠 찾기</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; }
+  canvas { display: block; }
+  .hud { position: fixed; color: #fff; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #timer { top: 14px; left: 16px; font-size: 18px; }
+  #keySlot {
+    top: 12px; right: 14px; width: 52px; height: 52px; border-radius: 10px;
+    background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.4);
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+  }
+  #keySlot.has { border-color: #ffd54a; background: rgba(255,213,74,.25); }
+  #crosshair { top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 22px; opacity: .8; }
+  #prompt {
+    bottom: 22%; left: 50%; transform: translateX(-50%); font-size: 20px;
+    background: rgba(0,0,0,.5); padding: 8px 16px; border-radius: 8px; display: none;
+  }
+  #message { top: 32%; left: 50%; transform: translateX(-50%); font-size: 22px; opacity: 0; transition: opacity .3s; }
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(10,30,15,.7); color: #fff; cursor: pointer;
+  }
+  .overlay h1 { font-size: 44px; margin: 0 0 16px; }
+  .overlay p { font-size: 18px; line-height: 1.7; margin: 4px; }
+  .overlay button {
+    margin-top: 24px; font-size: 20px; padding: 10px 28px; border: 0; border-radius: 8px;
+    background: #ffd54a; color: #333; cursor: pointer;
+  }
+  .hidden { display: none !important; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="timer" class="hud">⏱ 0.0초</div>
+<div id="keySlot" class="hud"></div>
+<div id="crosshair" class="hud">+</div>
+<div id="prompt" class="hud"></div>
+<div id="message" class="hud"></div>
+
+<div id="startScreen" class="overlay">
+  <h1>🌲 숲속 열쇠 찾기 🔑</h1>
+  <p>숲 어딘가에 숨겨진 <b>빛나는 열쇠</b>를 찾아</p>
+  <p>북쪽 돌담의 <b>잠긴 문</b>을 열고 나가세요!</p>
+  <p style="margin-top:18px">WASD / 방향키: 이동 &nbsp;·&nbsp; 마우스: 둘러보기</p>
+  <p>Shift: 달리기 &nbsp;·&nbsp; E: 줍기 / 열기 &nbsp;·&nbsp; ESC: 일시정지</p>
+  <button id="startBtn">클릭해서 시작</button>
+</div>
+
+<div id="clearScreen" class="overlay hidden">
+  <h1>🎉 클리어! 🎉</h1>
+  <p id="clearTime"></p>
+  <button id="retryBtn">다시 하기</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ═════════════════════════════════════════════
+// 1단계: 기본 구조
+// ═════════════════════════════════════════════
+const scene = new THREE.Scene();
+const SKY_COLOR = 0x9fd4f0;
+scene.background = new THREE.Color(SKY_COLOR);
+scene.fog = new THREE.Fog(SKY_COLOR, 8, 55);
+
+const EYE_HEIGHT = 1.6;
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
+camera.rotation.order = 'YXZ'; // 좌우(Y) 먼저, 그다음 위아래(X)
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdff2ff, 0x3a5a2a, 0.9));
+const sun = new THREE.DirectionalLight(0xfff4d6, 1.6);
+sun.position.set(20, 35, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 120 });
+scene.add(sun);
+
+const MAP_SIZE = 110;
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE),
+  new THREE.MeshLambertMaterial({ color: 0x4c8a3a })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ═════════════════════════════════════════════
+// 2단계: 소품
+// ═════════════════════════════════════════════
+const BOUND = 44;          // 플레이어가 갈 수 있는 맵 범위
+const WALL_Z = -40;        // 북쪽 돌담 위치
+const START = { x: 0, z: 36 };
+
+// 충돌체 목록 (3단계에서 사용)
+const circles = [];        // { x, z, r }
+const boxes = [];          // { minX, maxX, minZ, maxZ }
+
+// 열쇠 후보 위치: 매 판 이 중 하나에 숨겨짐
+const KEY_SPOTS = [
+  { x: -32, z: 12 }, { x: 31, z: -6 }, { x: -22, z: -28 },
+  { x: 27, z: 26 },  { x: -8, z: -14 }, { x: 36, z: -30 },
+];
+const keySpot = KEY_SPOTS[Math.floor(Math.random() * KEY_SPOTS.length)];
+
+// 숲 배치는 매번 같게 (씨앗값 고정 랜덤)
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20261222);
+const rr = (min, max) => min + rand() * (max - min);
+const dist2 = (ax, az, bx, bz) => (ax - bx) ** 2 + (az - bz) ** 2;
+
+// 비워 둘 곳: 시작 지점, 열쇠 후보 주변, 문 앞
+function isClearZone(x, z, pad = 0) {
+  if (dist2(x, z, START.x, START.z) < (5 + pad) ** 2) return true;
+  if (dist2(x, z, 0, WALL_Z + 2) < (6 + pad) ** 2) return true;
+  for (const s of KEY_SPOTS) if (dist2(x, z, s.x, s.z) < (2.5 + pad) ** 2) return true;
+  return false;
+}
+
+// ── 나무 ──
+const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 1, 7);
+const coneGeo = new THREE.ConeGeometry(1, 1, 8);
+const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+const leafMats = [0x2f6b2a, 0x3d7d33, 0x285e2e].map(c => new THREE.MeshLambertMaterial({ color: c }));
+
+function addTree(x, z, s, collide = true) {
+  const tree = new THREE.Group();
+  const trunkH = 2 * s;
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.scale.set(s, trunkH, s);
+  trunk.position.y = trunkH / 2;
+  tree.add(trunk);
+  const mat = leafMats[Math.floor(rand() * leafMats.length)];
+  for (let i = 0; i < 2; i++) {
+    const cone = new THREE.Mesh(coneGeo, mat);
+    const r = (1.8 - i * 0.5) * s, h = (3 - i * 0.6) * s;
+    cone.scale.set(r, h, r);
+    cone.position.y = trunkH + h / 2 + i * 1.4 * s - 0.3 * s;
+    tree.add(cone);
+  }
+  tree.traverse(o => { o.castShadow = true; });
+  tree.position.set(x, 0, z);
+  tree.rotation.y = rand() * Math.PI * 2;
+  scene.add(tree);
+  if (collide) circles.push({ x, z, r: 0.4 * s });
+}
+
+// 숲 안쪽 나무
+for (let placed = 0, tries = 0; placed < 170 && tries < 3000; tries++) {
+  const x = rr(-BOUND, BOUND), z = rr(WALL_Z + 2, BOUND);
+  if (isClearZone(x, z)) continue;
+  if (circles.some(c => dist2(x, z, c.x, c.z) < 9)) continue; // 서로 3m 이상 떨어뜨리기
+  addTree(x, z, rr(0.8, 1.4));
+  placed++;
+}
+// 맵 경계를 두르는 빽빽한 나무 (보기용, 실제 경계는 좌표로 막음)
+for (let t = -50; t <= 50; t += 3.5) {
+  addTree(t, 48 + rr(-1, 1), rr(1.1, 1.6), false);
+  addTree(-48 + rr(-1, 1), t, rr(1.1, 1.6), false);
+  addTree(48 + rr(-1, 1), t, rr(1.1, 1.6), false);
+  addTree(t, -50 + rr(-1, 1), rr(1.1, 1.6), false);
+}
+
+// ── 바위 ──
+const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+const rockMat = new THREE.MeshLambertMaterial({ color: 0x8a8a84, flatShading: true });
+function addRock(x, z, s) {
+  const rock = new THREE.Mesh(rockGeo, rockMat);
+  rock.scale.set(s * rr(0.9, 1.3), s * rr(0.6, 0.9), s * rr(0.9, 1.3));
+  rock.position.set(x, s * 0.3, z);
+  rock.rotation.set(rand(), rand() * 6, rand());
+  rock.castShadow = rock.receiveShadow = true;
+  scene.add(rock);
+  circles.push({ x, z, r: s * 1.1 });
+}
+for (let i = 0; i < 40; i++) {
+  const x = rr(-BOUND, BOUND), z = rr(WALL_Z + 3, BOUND);
+  if (isClearZone(x, z) || circles.some(c => dist2(x, z, c.x, c.z) < 6)) continue;
+  addRock(x, z, rr(0.5, 1.2));
+}
+// 열쇠 후보 자리마다 바위를 하나씩 붙여서 열쇠를 반쯤 가리기
+for (const s of KEY_SPOTS) addRock(s.x + 1.6, s.z - 0.8, rr(0.9, 1.2));
+
+// ── 덤불 ──
+const bushGeo = new THREE.IcosahedronGeometry(1, 1);
+const bushMat = new THREE.MeshLambertMaterial({ color: 0x3f7a2c, flatShading: true });
+for (let i = 0; i < 60; i++) {
+  const x = rr(-BOUND, BOUND), z = rr(WALL_Z + 3, BOUND);
+  if (isClearZone(x, z, -1) || circles.some(c => dist2(x, z, c.x, c.z) < 4)) continue;
+  const s = rr(0.5, 0.9);
+  const bush = new THREE.Mesh(bushGeo, bushMat);
+  bush.scale.set(s * 1.3, s, s * 1.3);
+  bush.position.set(x, s * 0.6, z);
+  bush.castShadow = true;
+  scene.add(bush);
+  circles.push({ x, z, r: s * 1.1 });
+}
+
+// ── 꽃 (한 번에 많이 그리는 InstancedMesh) ──
+const flowerColors = [0xffffff, 0xffe066, 0xff8fab, 0xb197fc];
+const flowers = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(0.08, 6, 4), new THREE.MeshLambertMaterial(), 500
+);
+const m4 = new THREE.Matrix4(), col = new THREE.Color();
+for (let i = 0; i < 500; i++) {
+  m4.makeTranslation(rr(-BOUND, BOUND), 0.08, rr(-BOUND, BOUND));
+  flowers.setMatrixAt(i, m4);
+  flowers.setColorAt(i, col.set(flowerColors[i % flowerColors.length]));
+}
+scene.add(flowers);
+
+// ── 돌담 + 문 ──
+const stoneMat = new THREE.MeshLambertMaterial({ color: 0x7d7d78 });
+const DOOR_W = 2, DOOR_H = 2.4, WALL_H = 3.2, WALL_T = 1;
+function addWall(minX, maxX, minY, maxY, collide = true) {
+  const w = maxX - minX, h = maxY - minY;
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, WALL_T), stoneMat);
+  wall.position.set((minX + maxX) / 2, (minY + maxY) / 2, WALL_Z);
+  wall.castShadow = wall.receiveShadow = true;
+  scene.add(wall);
+  if (collide) boxes.push({ minX, maxX, minZ: WALL_Z - WALL_T / 2, maxZ: WALL_Z + WALL_T / 2 });
+}
+addWall(-52, -DOOR_W / 2, 0, WALL_H);           // 문 왼쪽 담
+addWall(DOOR_W / 2, 52, 0, WALL_H);             // 문 오른쪽 담
+addWall(-DOOR_W / 2, DOOR_W / 2, DOOR_H, WALL_H, false); // 문 위 상인방
+
+// 문: 왼쪽 경첩을 축으로 도는 그룹
+const doorPivot = new THREE.Group();
+doorPivot.position.set(-DOOR_W / 2, 0, WALL_Z);
+scene.add(doorPivot);
+const door = new THREE.Mesh(
+  new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.15),
+  new THREE.MeshLambertMaterial({ color: 0x8b5a2b })
+);
+door.position.set(DOOR_W / 2, DOOR_H / 2, 0);
+door.castShadow = true;
+doorPivot.add(door);
+// 문 장식: 가로 띠 2개 + 손잡이 + 열쇠 구멍
+const bandMat = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
+for (const y of [0.5, 1.9]) {
+  const band = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W, 0.12, 0.18), bandMat);
+  band.position.set(DOOR_W / 2, y, 0);
+  doorPivot.add(band);
+}
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshLambertMaterial({ color: 0xd4a017 }));
+knob.position.set(DOOR_W - 0.3, 1.1, 0.12);
+doorPivot.add(knob);
+const keyhole = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.02), bandMat);
+keyhole.position.set(DOOR_W - 0.3, 0.92, 0.09);
+doorPivot.add(keyhole);
+const doorBox = { minX: -DOOR_W / 2, maxX: DOOR_W / 2, minZ: WALL_Z - 0.2, maxZ: WALL_Z + 0.2 };
+boxes.push(doorBox);
+
+// ── 열쇠 ──
+const keyMat = new THREE.MeshStandardMaterial({
+  color: 0xffcc33, emissive: 0xffaa00, emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.3,
+});
+const keyObj = new THREE.Group();
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 8, 20), keyMat);
+ring.position.x = -0.22;
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 8), keyMat);
+shaft.rotation.z = Math.PI / 2;
+shaft.position.x = 0.06;
+keyObj.add(ring, shaft);
+for (const [x, h] of [[0.2, 0.12], [0.12, 0.08]]) {
+  const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, 0.04), keyMat);
+  tooth.position.set(x, -h / 2, 0);
+  keyObj.add(tooth);
+}
+const keyLight = new THREE.PointLight(0xffd54a, 6, 6, 2);
+keyObj.add(keyLight);
+keyObj.position.set(keySpot.x, 0.8, keySpot.z);
+scene.add(keyObj);
+
+// ═════════════════════════════════════════════
+// 3단계: 움직임
+// ═════════════════════════════════════════════
+const PLAYER_R = 0.4;
+const WALK = 4, RUN = 7;
+const player = { x: START.x, z: START.z };
+let yaw = 0, pitch = 0;           // yaw=0 이면 북쪽(-z)을 봄
+const keys = {};
+let locked = false;
+
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE') interact(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+// 마우스 고정(포인터 락)
+document.getElementById('startBtn').addEventListener('click', e => { e.stopPropagation(); lockPointer(); });
+document.getElementById('startScreen').addEventListener('click', lockPointer);
+function lockPointer() { initAudio(); document.body.requestPointerLock(); }
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === document.body;
+  const start = document.getElementById('startScreen');
+  if (locked) start.classList.add('hidden');
+  else if (!cleared) {
+    start.querySelector('h1').textContent = '⏸ 일시정지';
+    document.getElementById('startBtn').textContent = '클릭해서 계속';
+    start.classList.remove('hidden');
+  }
+});
+document.addEventListener('mousemove', e => {
+  if (!locked) return;
+  yaw -= e.movementX * 0.0022;
+  pitch -= e.movementY * 0.0022;
+  pitch = Math.max(-1.4, Math.min(1.4, pitch));
+});
+
+// 충돌 처리: 원(나무·바위)과 상자(담·문)에서 밀어내기
+function resolveCollisions(p) {
+  for (const c of circles) {
+    const dx = p.x - c.x, dz = p.z - c.z, min = c.r + PLAYER_R;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < min * min && d2 > 1e-8) {
+      const d = Math.sqrt(d2);
+      p.x = c.x + dx / d * min;
+      p.z = c.z + dz / d * min;
+    }
+  }
+  for (const b of boxes) {
+    const cx = Math.max(b.minX, Math.min(p.x, b.maxX));
+    const cz = Math.max(b.minZ, Math.min(p.z, b.maxZ));
+    const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
+    if (d2 < PLAYER_R * PLAYER_R) {
+      if (d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        p.x = cx + dx / d * PLAYER_R;
+        p.z = cz + dz / d * PLAYER_R;
+      } else {
+        p.z = p.z > (b.minZ + b.maxZ) / 2 ? b.maxZ + PLAYER_R : b.minZ - PLAYER_R;
+      }
+    }
+  }
+  p.x = Math.max(-BOUND, Math.min(BOUND, p.x));
+  p.z = Math.max(-BOUND, Math.min(BOUND, p.z));
+}
+
+let bobT = 0, lastStep = 0;
+function updatePlayer(dt) {
+  let fwd = 0, side = 0;
+  if (keys.KeyW || keys.ArrowUp) fwd += 1;
+  if (keys.KeyS || keys.ArrowDown) fwd -= 1;
+  if (keys.KeyD || keys.ArrowRight) side += 1;
+  if (keys.KeyA || keys.ArrowLeft) side -= 1;
+  const moving = fwd !== 0 || side !== 0;
+  const running = keys.ShiftLeft || keys.ShiftRight;
+
+  if (moving) {
+    const len = Math.hypot(fwd, side), speed = (running ? RUN : WALK) * dt;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    // 앞 = (-sin, -cos), 오른쪽 = (cos, -sin)
+    player.x += (-sin * fwd + cos * side) / len * speed;
+    player.z += (-cos * fwd - sin * side) / len * speed;
+    resolveCollisions(player);
+
+    bobT += dt * (running ? 13 : 9);
+    const step = Math.floor(bobT / Math.PI);
+    if (step !== lastStep) { lastStep = step; sfxStep(); }
+  } else {
+    bobT += (Math.round(bobT / Math.PI) * Math.PI - bobT) * Math.min(1, dt * 10); // 흔들림 멈추기
+  }
+
+  camera.position.set(player.x, EYE_HEIGHT + Math.abs(Math.sin(bobT)) * 0.06, player.z);
+  camera.rotation.set(pitch, yaw, 0);
+}
+
+// ═════════════════════════════════════════════
+// 4단계: 상호작용
+// ═════════════════════════════════════════════
+let hasKey = false, doorOpening = false, doorAngle = 0, cleared = false, elapsed = 0;
+const promptEl = document.getElementById('prompt');
+const msgEl = document.getElementById('message');
+let msgTimer = 0;
+
+function showMessage(text, sec = 2) { msgEl.textContent = text; msgEl.style.opacity = 1; msgTimer = sec; }
+function setPrompt(text) {
+  promptEl.textContent = text || '';
+  promptEl.style.display = text ? 'block' : 'none';
+}
+
+const nearKey = () => !hasKey && dist2(player.x, player.z, keyObj.position.x, keyObj.position.z) < 2.2 ** 2;
+const nearDoor = () => !doorOpening && Math.abs(player.x) < 2 && player.z > WALL_Z && player.z < WALL_Z + 3;
+
+function interact() {
+  if (!locked || cleared) return;
+  if (nearKey()) {
+    hasKey = true;
+    scene.remove(keyObj);
+    document.getElementById('keySlot').textContent = '🔑';
+    document.getElementById('keySlot').classList.add('has');
+    showMessage('열쇠를 주웠다! 북쪽 문으로 가자.');
+    sfxPickup();
+  } else if (nearDoor()) {
+    if (hasKey) {
+      doorOpening = true;
+      boxes.splice(boxes.indexOf(doorBox), 1); // 문 충돌 제거
+      showMessage('철컥! 문이 열린다…');
+      sfxDoor();
+    } else {
+      showMessage('잠겨 있다. 열쇠가 필요해.');
+      sfxLocked();
+    }
+  }
+}
+
+function updateInteraction(dt, t) {
+  // 열쇠: 빙글빙글 + 둥실둥실
+  if (!hasKey) {
+    keyObj.rotation.y += dt * 2;
+    keyObj.position.y = 0.8 + Math.sin(t * 2) * 0.12;
+    keyLight.intensity = 5 + Math.sin(t * 4) * 1.5;
+  }
+  // 문 열림 애니메이션 (바깥쪽으로 약 100도)
+  if (doorOpening && doorAngle < 1.75) {
+    doorAngle = Math.min(1.75, doorAngle + dt * 1.2);
+    doorPivot.rotation.y = doorAngle;
+  }
+  // 문을 지나 바깥으로 나가면 클리어
+  if (doorOpening && player.z < WALL_Z - 1.5 && !cleared) gameClear();
+
+  // 안내 문구
+  if (nearKey()) setPrompt('[E] 열쇠 줍기');
+  else if (nearDoor()) setPrompt(hasKey ? '[E] 문 열기' : '[E] 문 열어 보기');
+  else setPrompt('');
+
+  if (msgTimer > 0 && (msgTimer -= dt) <= 0) msgEl.style.opacity = 0;
+}
+
+function gameClear() {
+  cleared = true;
+  setPrompt('');
+  document.exitPointerLock();
+  document.getElementById('clearTime').textContent = `걸린 시간: ${elapsed.toFixed(1)}초`;
+  document.getElementById('clearScreen').classList.remove('hidden');
+  sfxClear();
+}
+document.getElementById('retryBtn').addEventListener('click', () => location.reload());
+
+// ── 효과음 (Web Audio로 직접 합성) ──
+let ac = null, noiseBuf = null;
+function initAudio() {
+  if (ac) return;
+  ac = new AudioContext();
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function tone(freq, dur, { type = 'sine', vol = 0.2, to = null, delay = 0 } = {}) {
+  if (!ac) return;
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur);
+}
+function sfxStep() {
+  if (!ac) return;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = noiseBuf;
+  f.type = 'lowpass'; f.frequency.value = 500 + Math.random() * 300;
+  g.gain.setValueAtTime(0.15, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.12);
+  src.connect(f).connect(g).connect(ac.destination);
+  src.start();
+}
+function sfxPickup() { [660, 880, 1320].forEach((f, i) => tone(f, 0.25, { type: 'triangle', delay: i * 0.08 })); }
+function sfxLocked() { tone(140, 0.15, { type: 'square', vol: 0.12 }); tone(120, 0.2, { type: 'square', vol: 0.12, delay: 0.15 }); }
+function sfxDoor() { tone(900, 0.08, { type: 'square', vol: 0.1 }); tone(180, 1.2, { type: 'sawtooth', vol: 0.06, to: 90, delay: 0.15 }); }
+function sfxClear() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { type: 'triangle', delay: i * 0.12 })); }
+
+// ═════════════════════════════════════════════
+// 게임 루프
+// ═════════════════════════════════════════════
+const timerEl = document.getElementById('timer');
+const clock = new THREE.Clock();
+updatePlayer(0); // 시작 화면 뒤에도 장면이 보이도록 카메라 배치
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  if (locked && !cleared) {
+    elapsed += dt;
+    timerEl.textContent = `⏱ ${elapsed.toFixed(1)}초`;
+    updatePlayer(dt);
+  }
+  updateInteraction(dt, t);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

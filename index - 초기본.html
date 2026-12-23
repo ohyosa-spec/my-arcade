@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>홍길동의 작품 포트폴리오</title>
+<style>
+  :root {
+    --bg: #FAF6EE;
+    --paper: #FFFDF7;
+    --line: #E9DEC9;
+    --ink: #3A3026;
+    --muted: #7D6D5B;
+    --accent: #B9774B;
+    --accent-dark: #9A5F37;
+    --accent-soft: #F4E6D6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: var(--bg); color: var(--ink);
+    line-height: 1.7; word-break: keep-all;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── 공통 메뉴 ─────────────────────────── */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(250, 246, 238, 0.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { font-weight: 800; font-size: 18px; text-decoration: none; letter-spacing: -0.01em; }
+  .logo span { color: var(--accent); }
+  .menu { display: flex; gap: 4px; list-style: none; }
+  .menu a {
+    display: block; padding: 6px 14px; border-radius: 999px;
+    text-decoration: none; font-size: 15px; color: var(--muted);
+    transition: background .15s, color .15s;
+  }
+  .menu a:hover, .menu a.active { background: var(--accent-soft); color: var(--accent-dark); }
+  .menu a:focus-visible, .btn:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+
+  /* ── 소개 ─────────────────────────────── */
+  .hero {
+    margin: 48px 0 64px; padding: 52px 40px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 24px;
+    display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: center;
+  }
+  .avatar {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: var(--accent-soft); border: 4px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
+    display: grid; place-items: center; font-size: 56px;
+  }
+  .tag {
+    display: inline-block; font-size: 13px; font-weight: 600;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .hero h1 { font-size: clamp(26px, 4.2vw, 38px); font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { margin-top: 12px; color: var(--muted); max-width: 620px; }
+  .stats { display: flex; gap: 28px; margin-top: 20px; flex-wrap: wrap; }
+  .stats div { font-size: 14px; color: var(--muted); }
+  .stats b { display: block; font-size: 22px; color: var(--ink); }
+
+  /* ── 섹션 공통 ───────────────────────────── */
+  section { margin-bottom: 72px; }
+  .sec-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 22px; }
+  .sec-head h2 { font-size: 24px; letter-spacing: -0.01em; }
+  .sec-head small { font-size: 14px; color: var(--muted); }
+
+  /* ── 작품 카드 ───────────────────────────── */
+  .works { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .card {
+    display: flex; flex-direction: column;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    overflow: hidden; transition: transform .2s, box-shadow .2s;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(90, 60, 30, 0.12); }
+  .thumb { aspect-ratio: 16 / 10; overflow: hidden; background: #ddd; border-bottom: 1px solid var(--line); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+  .card:hover .thumb img { transform: scale(1.04); }
+  .card-body { padding: 20px 20px 22px; display: flex; flex-direction: column; flex: 1; }
+  .kind { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .03em; }
+  .card h3 { font-size: 20px; margin: 2px 0 8px; }
+  .card p { font-size: 14.5px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; list-style: none; }
+  .chips li { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .btn {
+    margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 18px; border-radius: 10px; border: 0; cursor: pointer;
+    background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600;
+    text-decoration: none; transition: background .15s;
+  }
+  .btn:hover { background: var(--accent-dark); }
+
+  /* ── 방명록 ─────────────────────────────── */
+  .guestbook { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+  .gb-form {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 24px;
+    position: sticky; top: 80px;
+  }
+  .gb-form label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .gb-form input, .gb-form textarea {
+    width: 100%; padding: 10px 12px; margin-bottom: 4px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    font: inherit; font-size: 15px; color: var(--ink); resize: vertical;
+  }
+  .gb-form textarea { min-height: 110px; }
+  .count { text-align: right; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .gb-form .btn { width: 100%; }
+  .gb-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .gb-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .entry {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+    animation: pop .3s ease-out;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  .entry-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .entry-face {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff;
+  }
+  .entry-name { font-weight: 700; }
+  .entry-date { font-size: 12px; color: var(--muted); }
+  .entry-del {
+    margin-left: auto; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font-size: 13px; padding: 2px 6px; border-radius: 6px;
+  }
+  .entry-del:hover { background: var(--accent-soft); color: var(--accent-dark); }
+  .entry-text { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 42px; }
+  .empty {
+    text-align: center; color: var(--muted); padding: 40px 20px;
+    border: 1px dashed var(--line); border-radius: 14px;
+  }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; text-align: center; font-size: 14px; color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .works { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+    .guestbook { grid-template-columns: 1fr; }
+    .gb-form { position: static; }
+    .hero { grid-template-columns: 1fr; text-align: center; padding: 40px 24px; }
+    .avatar { margin: 0 auto; }
+    .hero p { margin-left: auto; margin-right: auto; }
+    .stats { justify-content: center; }
+  }
+  @media (max-width: 480px) { .menu a { padding: 6px 9px; font-size: 14px; } .logo { font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 공통 메뉴 -->
+<header class="topbar">
+  <nav class="wrap" aria-label="주요 메뉴">
+    <a class="logo" href="#about">홍길동<span>.</span>works</a>
+    <ul class="menu">
+      <li><a href="#about">소개</a></li>
+      <li><a href="#works">작품</a></li>
+      <li><a href="#guestbook">방명록</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <!-- 소개 -->
+  <section id="about" class="hero">
+    <div class="avatar" aria-hidden="true">🧑‍💻</div>
+    <div>
+      <span class="tag">비개발자 · AI와 함께 만드는 중</span>
+      <h1>코딩을 몰라도, <em>AI와 함께라면</em><br>게임도 집도 만들 수 있어요.</h1>
+      <p>안녕하세요, 회사에서 일하며 AI 자동화를 배우고 있는 홍길동입니다.
+        말로 설명하고, 고쳐 달라고 하고, 직접 플레이해 보면서 하나씩 완성한 작품들을 모았어요.</p>
+      <div class="stats">
+        <div><b>3개</b>완성한 작품</div>
+        <div><b>2D · 3D</b>게임과 공간 투어</div>
+        <div><b>설치 0</b>브라우저에서 바로 실행</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 작품 카드 -->
+  <section id="works">
+    <div class="sec-head">
+      <h2>작품</h2>
+      <small>카드를 눌러 바로 실행해 보세요</small>
+    </div>
+    <div class="works">
+
+      <article class="card">
+        <a class="thumb" href="game.html" tabindex="-1" aria-hidden="true">
+          <img src="thumbs/game.png" alt="">
+        </a>
+        <div class="card-body">
+          <span class="kind">2D 아케이드 게임</span>
+          <h3>벽돌깨기</h3>
+          <p>패들로 공을 튕겨 벽돌을 모두 깨는 게임이에요. 레벨이 오를수록 공이 빨라지고, 최고 점수가 저장돼요.</p>
+          <ul class="chips">
+            <li>방향키 · 마우스</li><li>레벨업</li><li>최고 점수 저장</li>
+          </ul>
+          <a class="btn" href="game.html">▶ 플레이하기</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="thumb" href="home-3d.html" tabindex="-1" aria-hidden="true">
+          <img src="thumbs/home-3d.png" alt="">
+        </a>
+        <div class="card-body">
+          <span class="kind">3D 공간 투어</span>
+          <h3>우리 집 3D 투어</h3>
+          <p>방 3개, 욕실 2개인 21평 아파트를 3D로 지었어요. 거실, 주방, 안방 등 15개 공간을 버튼 하나로 둘러봐요.</p>
+          <ul class="chips">
+            <li>Three.js</li><li>공간 15곳</li><li>면적 정보</li>
+          </ul>
+          <a class="btn" href="home-3d.html">▶ 둘러보기</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="thumb" href="world.html" tabindex="-1" aria-hidden="true">
+          <img src="thumbs/world.png" alt="">
+        </a>
+        <div class="card-body">
+          <span class="kind">3D 1인칭 미니 RPG</span>
+          <h3>숲속 열쇠 찾기</h3>
+          <p>숲 어딘가에 숨겨진 빛나는 열쇠를 찾아 북쪽 돌담의 잠긴 문을 열고 탈출하세요. 열쇠 위치는 매번 바뀌어요.</p>
+          <ul class="chips">
+            <li>WASD · 마우스</li><li>충돌 처리</li><li>효과음</li>
+          </ul>
+          <a class="btn" href="world.html">▶ 플레이하기</a>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- 방명록 -->
+  <section id="guestbook">
+    <div class="sec-head">
+      <h2>방명록</h2>
+      <small id="gbCount">0개의 이야기</small>
+    </div>
+    <div class="guestbook">
+      <form class="gb-form" id="gbForm" novalidate>
+        <label for="gbName">닉네임</label>
+        <input id="gbName" maxlength="20" placeholder="예: 숲속탐험가" autocomplete="nickname" required>
+        <div class="count"><span id="nameCount">0</span>/20</div>
+
+        <label for="gbText">소감</label>
+        <textarea id="gbText" maxlength="200" placeholder="작품을 해 보고 느낀 점을 남겨 주세요!" required></textarea>
+        <div class="count"><span id="textCount">0</span>/200</div>
+
+        <button class="btn" type="submit">✍️ 남기기</button>
+        <p class="gb-note">방명록은 지금 쓰는 이 브라우저에만 저장돼요.</p>
+      </form>
+
+      <ul class="gb-list" id="gbList" aria-live="polite"></ul>
+    </div>
+  </section>
+
+</main>
+
+<footer>© 2026 홍길동 · Claude Code와 함께 한 걸음씩</footer>
+
+<script>
+// ── 방명록: 브라우저 저장소(localStorage)에 저장 ──────
+const STORE_KEY = 'portfolio-guestbook';
+const form = document.getElementById('gbForm');
+const nameIn = document.getElementById('gbName');
+const textIn = document.getElementById('gbText');
+const list = document.getElementById('gbList');
+const FACE_COLORS = ['#B9774B', '#7A9A5B', '#5B7FA6', '#A65B7F', '#C49A3A', '#6B6BA6'];
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+function save(entries) { localStorage.setItem(STORE_KEY, JSON.stringify(entries)); }
+
+function colorFor(name) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return FACE_COLORS[h % FACE_COLORS.length];
+}
+function formatDate(ts) {
+  return new Date(ts).toLocaleString('ko-KR', {
+    year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+function render() {
+  const entries = load();
+  document.getElementById('gbCount').textContent = `${entries.length}개의 이야기`;
+  list.replaceChildren();
+  if (!entries.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = '아직 남겨진 글이 없어요. 첫 번째 방문 소감을 남겨 주세요! 🌱';
+    list.append(li);
+    return;
+  }
+  for (const e of entries) {                      // 최신 글이 위로 (저장 순서가 최신순)
+    const li = document.createElement('li');
+    li.className = 'entry';
+    const head = document.createElement('div');
+    head.className = 'entry-head';
+    const face = document.createElement('span');
+    face.className = 'entry-face';
+    face.style.background = colorFor(e.name);
+    face.textContent = [...e.name][0];
+    face.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.className = 'entry-name';
+    name.textContent = e.name;
+    const date = document.createElement('span');
+    date.className = 'entry-date';
+    date.textContent = formatDate(e.at);
+    const del = document.createElement('button');
+    del.className = 'entry-del';
+    del.type = 'button';
+    del.textContent = '삭제';
+    del.setAttribute('aria-label', `${e.name}님의 글 삭제`);
+    del.addEventListener('click', () => {
+      if (!confirm('이 글을 삭제할까요?')) return;
+      save(load().filter(x => x.id !== e.id));
+      render();
+    });
+    head.append(face, name, date, del);
+    const text = document.createElement('p');
+    text.className = 'entry-text';
+    text.textContent = e.text;                    // textContent라서 HTML이 들어와도 안전
+    li.append(head, text);
+    list.append(li);
+  }
+}
+
+form.addEventListener('submit', ev => {
+  ev.preventDefault();
+  const name = nameIn.value.trim(), text = textIn.value.trim();
+  if (!name) { nameIn.focus(); nameIn.placeholder = '닉네임을 입력해 주세요'; return; }
+  if (!text) { textIn.focus(); textIn.placeholder = '소감을 한 줄이라도 남겨 주세요'; return; }
+  const entries = load();
+  entries.unshift({ id: Date.now() + Math.random().toString(36).slice(2), name, text, at: Date.now() });
+  save(entries);
+  textIn.value = '';
+  updateCounts();
+  render();
+});
+
+function updateCounts() {
+  document.getElementById('nameCount').textContent = [...nameIn.value].length;
+  document.getElementById('textCount').textContent = [...textIn.value].length;
+}
+nameIn.addEventListener('input', updateCounts);
+textIn.addEventListener('input', updateCounts);
+
+// ── 공통 메뉴: 지금 보고 있는 구역을 강조 ─────────────
+const links = [...document.querySelectorAll('.menu a')];
+const spy = new IntersectionObserver(items => {
+  for (const it of items) {
+    if (!it.isIntersecting) continue;
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + it.target.id));
+  }
+}, { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('main section[id]').forEach(s => spy.observe(s));
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>벽돌깨기</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #14161f;
+    color: #e8e8f0;
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    user-select: none;
+  }
+  h1 { margin: 0 0 12px; font-size: 28px; letter-spacing: 2px; }
+  .hud {
+    width: 640px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 18px;
+  }
+  .hud b { color: #ffd166; }
+  #lives { color: #ef476f; letter-spacing: 2px; }
+  .wrap { position: relative; }
+  canvas {
+    display: block;
+    background: linear-gradient(#1d2030, #0f1118);
+    border: 2px solid #2e3350;
+    border-radius: 8px;
+    cursor: none;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 12, 20, 0.78);
+    border-radius: 8px;
+    text-align: center;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { margin: 0 0 8px; font-size: 36px; }
+  .overlay p { margin: 4px 0 18px; color: #b8bcd0; }
+  button {
+    font: inherit;
+    font-size: 18px;
+    padding: 10px 28px;
+    border: none;
+    border-radius: 6px;
+    background: #06d6a0;
+    color: #0b1a14;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  button:hover { background: #3ee8b8; }
+  .help { margin-top: 10px; font-size: 14px; color: #8a8fa8; }
+</style>
+</head>
+<body>
+  <h1>벽돌깨기</h1>
+  <div class="hud">
+    <div>점수: <b id="score">0</b></div>
+    <div>레벨: <b id="level">1</b></div>
+    <div>목숨: <span id="lives"></span></div>
+    <button id="restartBtn">다시 하기</button>
+  </div>
+  <div class="wrap">
+    <canvas id="game" width="640" height="480"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">벽돌깨기</h2>
+      <p id="ovText">스페이스바 또는 클릭으로 시작하세요</p>
+      <button id="ovBtn">시작하기</button>
+    </div>
+  </div>
+  <div class="help">← → 방향키 또는 마우스로 패들 이동 · 스페이스바/클릭으로 공 발사 · P 일시정지</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const scoreEl = document.getElementById('score');
+  const levelEl = document.getElementById('level');
+  const livesEl = document.getElementById('lives');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovText = document.getElementById('ovText');
+  const ovBtn = document.getElementById('ovBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  // 설정
+  const MAX_LIVES = 3;
+  const ROWS = 6, COLS = 10;
+  const BRICK_GAP = 6, BRICK_TOP = 50, BRICK_SIDE = 20, BRICK_H = 20;
+  const BRICK_W = (W - BRICK_SIDE * 2 - BRICK_GAP * (COLS - 1)) / COLS;
+  const COLORS = ['#ef476f', '#f78c6b', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5'];
+
+  const paddle = { w: 100, h: 12, x: W / 2 - 50, y: H - 30, speed: 8 };
+  const ball = { r: 7, x: 0, y: 0, dx: 0, dy: 0 };
+
+  let bricks = [];
+  let score = 0, lives = MAX_LIVES, level = 1;
+  let state = 'ready';   // ready | serve | playing | paused | over | win
+  const keys = { left: false, right: false };
+
+  function baseSpeed() { return 4.5 + (level - 1) * 0.6; }
+
+  function buildBricks() {
+    bricks = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        bricks.push({
+          x: BRICK_SIDE + c * (BRICK_W + BRICK_GAP),
+          y: BRICK_TOP + r * (BRICK_H + BRICK_GAP),
+          color: COLORS[r % COLORS.length],
+          points: (ROWS - r) * 10,
+          alive: true,
+        });
+      }
+    }
+  }
+
+  function resetBall() {
+    ball.x = paddle.x + paddle.w / 2;
+    ball.y = paddle.y - ball.r - 1;
+    ball.dx = 0; ball.dy = 0;
+  }
+
+  function launch() {
+    const s = baseSpeed();
+    const angle = (Math.random() * 0.5 - 0.25) * Math.PI; // -45° ~ 45°
+    ball.dx = s * Math.sin(angle);
+    ball.dy = -s * Math.cos(angle);
+    state = 'playing';
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = score;
+    levelEl.textContent = level;
+    livesEl.textContent = '♥'.repeat(lives) + '♡'.repeat(Math.max(0, MAX_LIVES - lives));
+  }
+
+  function showOverlay(title, text, btnLabel) {
+    ovTitle.textContent = title;
+    ovText.textContent = text;
+    ovBtn.textContent = btnLabel;
+    overlay.classList.remove('hidden');
+  }
+  function hideOverlay() { overlay.classList.add('hidden'); }
+
+  function newGame() {
+    score = 0; lives = MAX_LIVES; level = 1;
+    paddle.x = W / 2 - paddle.w / 2;
+    buildBricks();
+    resetBall();
+    updateHUD();
+    hideOverlay();
+    state = 'serve';
+  }
+
+  function nextLevel() {
+    level++;
+    buildBricks();
+    paddle.x = W / 2 - paddle.w / 2;
+    resetBall();
+    updateHUD();
+    state = 'serve';
+  }
+
+  function loseLife() {
+    lives--;
+    updateHUD();
+    if (lives <= 0) {
+      state = 'over';
+      showOverlay('게임 오버', `최종 점수: ${score}점 (레벨 ${level})`, '다시 하기');
+    } else {
+      resetBall();
+      state = 'serve';
+    }
+  }
+
+  // 입력: 키보드
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+    else if (e.key === ' ') {
+      e.preventDefault();
+      handleAction();
+    } else if (e.key === 'p' || e.key === 'P') {
+      if (state === 'playing') { state = 'paused'; showOverlay('일시정지', 'P 키를 눌러 계속하세요', '계속하기'); }
+      else if (state === 'paused') { state = 'playing'; hideOverlay(); }
+    }
+  });
+  document.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft') keys.left = false;
+    else if (e.key === 'ArrowRight') keys.right = false;
+  });
+
+  // 입력: 마우스
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (W / rect.width);
+    paddle.x = Math.max(0, Math.min(W - paddle.w, mx - paddle.w / 2));
+  });
+  canvas.addEventListener('click', handleAction);
+
+  function handleAction() {
+    if (state === 'ready' || state === 'over') newGame();
+    else if (state === 'serve') launch();
+    else if (state === 'paused') { state = 'playing'; hideOverlay(); }
+  }
+
+  ovBtn.addEventListener('click', e => { e.stopPropagation(); handleAction(); ovBtn.blur(); });
+  restartBtn.addEventListener('click', () => { newGame(); restartBtn.blur(); });
+
+  // 충돌: 원 vs 사각형
+  function hitRect(rx, ry, rw, rh) {
+    const cx = Math.max(rx, Math.min(ball.x, rx + rw));
+    const cy = Math.max(ry, Math.min(ball.y, ry + rh));
+    const dx = ball.x - cx, dy = ball.y - cy;
+    return dx * dx + dy * dy <= ball.r * ball.r;
+  }
+
+  function update() {
+    // 패들 이동 (키보드)
+    if (keys.left) paddle.x -= paddle.speed;
+    if (keys.right) paddle.x += paddle.speed;
+    paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+
+    if (state === 'serve') { resetBall(); return; }
+    if (state !== 'playing') return;
+
+    // 빠른 공이 벽돌을 뚫지 않도록 작은 단계로 나눠 이동
+    const steps = Math.ceil(Math.hypot(ball.dx, ball.dy) / 3);
+    for (let i = 0; i < steps; i++) {
+      ball.x += ball.dx / steps;
+      ball.y += ball.dy / steps;
+      if (step()) break;
+    }
+  }
+
+  // 한 단계 충돌 처리. 상태가 바뀌면 true 반환
+  function step() {
+    // 벽
+    if (ball.x - ball.r < 0) { ball.x = ball.r; ball.dx = Math.abs(ball.dx); }
+    if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.dx = -Math.abs(ball.dx); }
+    if (ball.y - ball.r < 0) { ball.y = ball.r; ball.dy = Math.abs(ball.dy); }
+
+    // 바닥
+    if (ball.y - ball.r > H) { loseLife(); return true; }
+
+    // 패들
+    if (ball.dy > 0 && hitRect(paddle.x, paddle.y, paddle.w, paddle.h)) {
+      const hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2); // -1 ~ 1
+      const angle = Math.max(-1, Math.min(1, hit)) * (Math.PI / 3);     // 최대 60°
+      const s = Math.hypot(ball.dx, ball.dy);
+      ball.dx = s * Math.sin(angle);
+      ball.dy = -s * Math.cos(angle);
+      ball.y = paddle.y - ball.r - 1;
+    }
+
+    // 벽돌
+    for (const b of bricks) {
+      if (!b.alive || !hitRect(b.x, b.y, BRICK_W, BRICK_H)) continue;
+      b.alive = false;
+      score += b.points;
+      updateHUD();
+
+      // 어느 면에 맞았는지 판단
+      const overlapX = Math.min(ball.x + ball.r - b.x, b.x + BRICK_W - (ball.x - ball.r));
+      const overlapY = Math.min(ball.y + ball.r - b.y, b.y + BRICK_H - (ball.y - ball.r));
+      if (overlapX < overlapY) ball.dx = -ball.dx; else ball.dy = -ball.dy;
+
+      // 점점 빨라지기
+      const s = Math.hypot(ball.dx, ball.dy);
+      const ns = Math.min(s * 1.01, baseSpeed() * 1.6);
+      ball.dx *= ns / s; ball.dy *= ns / s;
+
+      if (bricks.every(x => !x.alive)) {
+        nextLevel();
+        return true;
+      }
+      break;
+    }
+    return false;
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // 벽돌
+    for (const b of bricks) {
+      if (!b.alive) continue;
+      ctx.fillStyle = b.color;
+      roundRect(b.x, b.y, BRICK_W, BRICK_H, 4);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(b.x + 3, b.y + 3, BRICK_W - 6, 4);
+    }
+
+    // 패들
+    ctx.fillStyle = '#e8e8f0';
+    roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 6);
+    ctx.fill();
+
+    // 공
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd166';
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    if (state === 'serve') {
+      ctx.fillStyle = '#b8bcd0';
+      ctx.font = '18px "Segoe UI", "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(level > 1 && score > 0 && bricks.every(b => b.alive)
+        ? `레벨 ${level}! 스페이스바 또는 클릭으로 발사`
+        : '스페이스바 또는 클릭으로 발사', W / 2, H / 2 + 60);
+    }
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // 초기 화면
+  buildBricks();
+  resetBall();
+  updateHUD();
+  loop();
+})();
+</script>
+</body>
+</html>

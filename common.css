@@ -1,0 +1,51 @@
+/* ═══════════════════════════════════════════════════
+   공통 스타일: 모든 페이지가 함께 쓰는 색과 상단 메뉴
+   (index.html, game.html, home-3d.html, world.html)
+   ═══════════════════════════════════════════════════ */
+:root {
+  --bg: #FAF6EE;
+  --paper: #FFFDF7;
+  --line: #E9DEC9;
+  --ink: #3A3026;
+  --muted: #7D6D5B;
+  --accent: #B9774B;
+  --accent-dark: #9A5F37;
+  --accent-soft: #F4E6D6;
+  --topbar-h: 60px;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+/* ── 상단 공통 메뉴 ─────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 1000;
+  height: var(--topbar-h);
+  background: rgba(250, 246, 238, 0.92);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font); line-height: 1.7;
+}
+/* 화면 전체를 쓰는 3D 페이지에서는 위에 띄워 둠 */
+.topbar.fixed { position: fixed; left: 0; right: 0; }
+.topbar .bar {
+  box-sizing: border-box; max-width: 1040px; height: 100%; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.topbar .logo {
+  font-weight: 800; font-size: 18px; letter-spacing: -0.01em;
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+}
+.topbar .logo span { color: var(--accent); }
+.topbar .menu { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.topbar .menu a {
+  display: block; padding: 6px 14px; border-radius: 999px;
+  text-decoration: none; font-size: 15px; color: var(--muted); white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.topbar .menu a:hover, .topbar .menu a.active { background: var(--accent-soft); color: var(--accent-dark); }
+.topbar a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .topbar .bar { padding: 0 14px; }
+  .topbar .menu a { padding: 6px 9px; font-size: 14px; }
+  .topbar .logo { font-size: 16px; }
+}
