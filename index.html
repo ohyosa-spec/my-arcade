@@ -3,125 +3,274 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>홍길동의 작품 포트폴리오</title>
-<link rel="stylesheet" href="common.css">
+<title>맘은청춘 — AI와 함께 만든 네온 아케이드 포트폴리오</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800&family=Orbitron:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- 공통 메뉴 -->
+<!-- 아이콘 모음: 아래에서 <use href="#i-이름">으로 불러 씀 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-pad" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.96 3.43L2 14.1a3 3 0 0 0 5.2 2.4L9 14.5h6l1.8 2a3 3 0 0 0 5.2-2.4l-.74-5.67A4 4 0 0 0 17.3 5z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/></symbol>
+    <symbol id="i-party" viewBox="0 0 24 24"><path d="M4 20l5-14 9 9z"/><path d="M14 3l1 2M20 7l-2 1M21 12h-2M15 9l3-3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+    <symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6M13 10a2 2 0 0 1 4 0v1M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L4.6 15a2 2 0 0 1 3.4-2L9 14.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="15" cy="6" r="2" fill="currentColor"/><circle cx="8" cy="12" r="2" fill="currentColor"/><circle cx="17" cy="18" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  </defs>
+</svg>
+
+<!-- 네온 폭죽이 그려지는 투명 캔버스 (클릭을 막지 않음) -->
+<canvas id="fireworks" aria-hidden="true"></canvas>
+
+<!-- 상단 고정 메뉴 -->
 <header class="topbar">
-  <nav class="bar" aria-label="주요 메뉴">
-    <a class="logo" href="#about">홍길동<span>.</span>works</a>
-    <ul class="menu">
-      <li><a href="#about">소개</a></li>
-      <li><a href="#works">작품</a></li>
-      <li><a href="#guestbook">방명록</a></li>
-    </ul>
+  <div class="bar">
+    <a class="logo" href="#about">
+      <svg class="ico" aria-hidden="true"><use href="#i-pad"/></svg>
+      <span>맘은청춘</span>
+    </a>
+
+    <div class="bar-right">
+      <div class="clock" aria-hidden="true">
+        <span class="dot"></span>
+        <time id="clock">0000.00.00 00:00:00</time>
+      </div>
+
+      <nav class="menu" aria-label="주요 메뉴">
+        <a href="#works">작품</a>
+        <a href="#about">소개</a>
+        <a href="#guestbook">방명록</a>
+      </nav>
+
+      <button class="menu-btn" id="menuBtn" type="button"
+              aria-expanded="false" aria-controls="drawer" aria-label="메뉴 열기">
+        <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 휴대폰용 펼침 메뉴 -->
+  <nav class="drawer" id="drawer" aria-label="모바일 메뉴" hidden>
+    <a href="#works">작품 목록</a>
+    <a href="#about">소개</a>
+    <a href="#guestbook">방명록</a>
   </nav>
 </header>
 
-<main class="wrap">
+<main>
 
-  <!-- 소개 -->
+  <!-- 첫 화면 (소개) -->
   <section id="about" class="hero">
-    <div class="avatar" aria-hidden="true">🧑‍💻</div>
-    <div>
-      <span class="tag">비개발자 · AI와 함께 만드는 중</span>
-      <h1>코딩을 몰라도, <em>AI와 함께라면</em><br>게임도 집도 만들 수 있어요.</h1>
-      <p>안녕하세요, 회사에서 일하며 AI 자동화를 배우고 있는 홍길동입니다.
-        말로 설명하고, 고쳐 달라고 하고, 직접 플레이해 보면서 하나씩 완성한 작품들을 모았어요.</p>
-      <div class="stats">
-        <div><b>3개</b>완성한 작품</div>
-        <div><b>2D · 3D</b>게임과 공간 투어</div>
-        <div><b>설치 0</b>브라우저에서 바로 실행</div>
+    <div class="hero-inner">
+      <span class="pill">
+        <svg class="ico pink" aria-hidden="true"><use href="#i-spark"/></svg>
+        <span class="arcade">CLAUDE CODE ARCADE · 2026</span>
+      </span>
+
+      <h1 class="neon-title">
+        코딩을 몰라도, AI와 함께라면<br class="wide-only">
+        게임도 집도 만들 수 있어요.
+      </h1>
+
+      <p class="lead">
+        코딩을 배우지 않은 직장인이 Claude Code에게 말로 설명하며 만든 브라우저 작품들입니다.<br class="wide-only">
+        설치 없이 바로 열어 직접 플레이해 보세요.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-cyan" href="#works">
+          <svg class="ico" aria-hidden="true"><use href="#i-pad"/></svg>
+          작품 보러 가기
+        </a>
+        <button class="btn btn-ghost" id="fireBtn" type="button">
+          <svg class="ico pink" aria-hidden="true"><use href="#i-party"/></svg>
+          네온 폭죽 쏘기
+        </button>
       </div>
+
+      <div class="stats">
+        <span>작품 <strong class="arcade cyan" id="workCount">4</strong>개</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span><strong class="arcade pink">2D</strong>와 <strong class="arcade pink">3D</strong></span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="muted">설치 없이 브라우저에서 바로 실행</span>
+      </div>
+    </div>
+
+    <a class="scroll-cue" href="#works">
+      아래로 내려 작품 보기
+      <svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>
+    </a>
+  </section>
+
+  <!-- 작품 -->
+  <section id="works" class="wrap section">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow arcade cyan">PORTFOLIO ARCADE</span>
+        <h2>만든 작품</h2>
+        <p class="muted">카드를 눌러 바로 플레이하거나 3D 공간을 둘러보세요.</p>
+      </div>
+
+      <div class="filters" role="group" aria-label="작품 종류 필터">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true">전체 (<span data-count="all">4</span>)</button>
+        <button class="chip" type="button" data-filter="3d" aria-pressed="false">3D (<span data-count="3d">2</span>)</button>
+        <button class="chip" type="button" data-filter="game" aria-pressed="false">게임 (<span data-count="game">2</span>)</button>
+      </div>
+    </div>
+
+    <div class="works">
+
+      <article class="card card-3d featured" data-category="3d">
+        <div class="thumb">
+          <img src="thumbs/neon-world.jpg" alt="어두운 숲속에 빛나는 열쇠와 잠긴 문이 있는 3D RPG 화면" width="1100" height="614" loading="lazy">
+          <div class="badges">
+            <span class="badge badge-pink">대표 3D 작품</span>
+            <span class="badge badge-dark"><svg class="ico pink" aria-hidden="true"><use href="#i-wifi"/></svg>인터넷 연결 필요</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <span class="kind pink">3D 1인칭 미니 RPG</span>
+          <h3>숲속 열쇠 찾기</h3>
+          <p>숲에 숨은 빛나는 열쇠를 찾아 잠긴 문을 열고 탈출하는 게임입니다. 열쇠 위치는 매번 바뀝니다.</p>
+        </div>
+        <div class="card-foot">
+          <span class="how"><svg class="ico" aria-hidden="true"><use href="#i-keys"/></svg>WASD·마우스, E, Shift</span>
+          <a class="btn btn-cyan btn-sm" href="world.html"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>플레이하기</a>
+        </div>
+      </article>
+
+      <article class="card card-3d featured" data-category="3d">
+        <div class="thumb">
+          <img src="thumbs/neon-home-3d.jpg" alt="방 3개와 욕실 2개가 있는 21평 아파트 3D 공간 투어 화면" width="1100" height="614" loading="lazy">
+          <div class="badges">
+            <span class="badge badge-pink">대표 3D 작품</span>
+            <span class="badge badge-dark"><svg class="ico pink" aria-hidden="true"><use href="#i-wifi"/></svg>인터넷 연결 필요</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <span class="kind pink">3D 공간 투어</span>
+          <h3>우리 집 3D 투어</h3>
+          <p>방 3개·욕실 2개, 21평 아파트의 15개 공간을 버튼으로 편리하게 둘러볼 수 있습니다.</p>
+        </div>
+        <div class="card-foot">
+          <span class="how"><svg class="ico" aria-hidden="true"><use href="#i-touch"/></svg>버튼 클릭</span>
+          <a class="btn btn-cyan btn-sm" href="home-3d.html"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>보기</a>
+        </div>
+      </article>
+
+      <article class="card card-2d" data-category="game">
+        <div class="thumb">
+          <img src="thumbs/neon-breakout.jpg" alt="네온 빛이 도는 2D 벽돌깨기 아케이드 게임 화면" width="1100" height="614" loading="lazy">
+        </div>
+        <div class="card-body">
+          <span class="kind cyan">2D 아케이드 게임</span>
+          <h3>벽돌깨기</h3>
+          <p>레벨이 오를수록 공이 빨라지고 최고 점수가 저장됩니다.</p>
+        </div>
+        <div class="card-foot">
+          <span class="how">방향키·마우스, Space, P</span>
+          <a class="btn btn-cyan btn-sm" href="game.html"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>플레이하기</a>
+        </div>
+      </article>
+
+      <article class="card card-2d" data-category="game">
+        <div class="thumb">
+          <img src="thumbs/neon-blockdrop.jpg" alt="어두운 보드 위로 네온 블록이 떨어지는 2D 퍼즐 게임 화면" width="1100" height="614" loading="lazy">
+        </div>
+        <div class="card-body">
+          <span class="kind cyan">2D 퍼즐 게임</span>
+          <h3>블록 드롭</h3>
+          <p>떨어지는 블록을 맞춰 줄을 지우는 경쾌한 퍼즐 게임입니다.</p>
+        </div>
+        <div class="card-foot">
+          <span class="how">방향키, Space, P</span>
+          <a class="btn btn-cyan btn-sm" href="blockdrop.html"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>플레이하기</a>
+        </div>
+      </article>
+
     </div>
   </section>
 
-  <!-- 작품 카드 -->
-  <section id="works">
-    <div class="sec-head">
-      <h2>작품</h2>
-      <small>카드를 눌러 바로 실행해 보세요</small>
-    </div>
-    <div class="works">
-
-      <article class="card">
-        <a class="thumb" href="game.html" tabindex="-1" aria-hidden="true">
-          <img src="thumbs/game.png" alt="">
-        </a>
-        <div class="card-body">
-          <span class="kind">2D 아케이드 게임</span>
-          <h3>벽돌깨기</h3>
-          <p>패들로 공을 튕겨 벽돌을 모두 깨는 게임이에요. 레벨이 오를수록 공이 빨라지고, 최고 점수가 저장돼요.</p>
-          <ul class="chips">
-            <li>방향키 · 마우스</li><li>레벨업</li><li>최고 점수 저장</li>
-          </ul>
-          <a class="btn" href="game.html">▶ 플레이하기</a>
-        </div>
-      </article>
-
-      <article class="card">
-        <a class="thumb" href="home-3d.html" tabindex="-1" aria-hidden="true">
-          <img src="thumbs/home-3d.png" alt="">
-        </a>
-        <div class="card-body">
-          <span class="kind">3D 공간 투어</span>
-          <h3>우리 집 3D 투어</h3>
-          <p>방 3개, 욕실 2개인 21평 아파트를 3D로 지었어요. 거실, 주방, 안방 등 15개 공간을 버튼 하나로 둘러봐요.</p>
-          <ul class="chips">
-            <li>Three.js</li><li>공간 15곳</li><li>면적 정보</li>
-          </ul>
-          <a class="btn" href="home-3d.html">▶ 둘러보기</a>
-        </div>
-      </article>
-
-      <article class="card">
-        <a class="thumb" href="world.html" tabindex="-1" aria-hidden="true">
-          <img src="thumbs/world.png" alt="">
-        </a>
-        <div class="card-body">
-          <span class="kind">3D 1인칭 미니 RPG</span>
-          <h3>숲속 열쇠 찾기</h3>
-          <p>숲 어딘가에 숨겨진 빛나는 열쇠를 찾아 북쪽 돌담의 잠긴 문을 열고 탈출하세요. 열쇠 위치는 매번 바뀌어요.</p>
-          <ul class="chips">
-            <li>WASD · 마우스</li><li>충돌 처리</li><li>효과음</li>
-          </ul>
-          <a class="btn" href="world.html">▶ 플레이하기</a>
-        </div>
-      </article>
-
+  <!-- 만든 방법 -->
+  <section class="wrap section-tight">
+    <div class="how-made">
+      <span class="eyebrow arcade pink">HOW IT WAS MADE</span>
+      <h2>코딩 없이 이렇게 만들었어요</h2>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-top"><span class="arcade cyan">STEP 01</span><svg class="ico cyan" aria-hidden="true"><use href="#i-chat"/></svg></div>
+          <h3>말로 설명</h3>
+          <p>원하는 게임 규칙과 화면 분위기를 일상 언어로 설명했습니다.</p>
+        </li>
+        <li class="step">
+          <div class="step-top"><span class="arcade pink">STEP 02</span><svg class="ico pink" aria-hidden="true"><use href="#i-chip"/></svg></div>
+          <h3>AI가 만듦</h3>
+          <p>Claude Code가 브라우저에서 바로 열리는 HTML 파일로 구현했습니다.</p>
+        </li>
+        <li class="step">
+          <div class="step-top"><span class="arcade lime">STEP 03</span><svg class="ico lime" aria-hidden="true"><use href="#i-tune"/></svg></div>
+          <h3>직접 해 보고 고쳐 달라고 함</h3>
+          <p>직접 플레이하며 아쉬운 부분을 대화로 다듬어 완성했습니다.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
   <!-- 방명록 -->
-  <section id="guestbook">
-    <div class="sec-head">
-      <h2>방명록</h2>
-      <small id="gbCount">0개의 이야기</small>
-    </div>
+  <section id="guestbook" class="wrap section">
     <div class="guestbook">
       <form class="gb-form" id="gbForm" novalidate>
+        <span class="eyebrow arcade cyan">GUESTBOOK</span>
+        <h2>방명록</h2>
+        <p class="muted">작품을 둘러본 소감을 짧게 남겨 보세요.</p>
+
         <label for="gbName">닉네임</label>
-        <input id="gbName" maxlength="20" placeholder="예: 숲속탐험가" autocomplete="nickname" required>
+        <input id="gbName" maxlength="20" placeholder="20자 이내로 입력해 주세요" autocomplete="nickname" required>
         <div class="count"><span id="nameCount">0</span>/20</div>
 
         <label for="gbText">소감</label>
-        <textarea id="gbText" maxlength="200" placeholder="작품을 해 보고 느낀 점을 남겨 주세요!" required></textarea>
+        <textarea id="gbText" rows="3" maxlength="200" placeholder="200자 이내로 자유롭게 남겨 주세요" required></textarea>
         <div class="count"><span id="textCount">0</span>/200</div>
 
-        <button class="btn" type="submit">✍️ 남기기</button>
-        <p class="gb-note">방명록은 지금 쓰는 이 브라우저에만 저장돼요.</p>
+        <p class="gb-error" id="gbError" role="alert"></p>
+
+        <button class="btn btn-cyan btn-block" type="submit">
+          <svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg>
+          방명록 남기기
+        </button>
+
+        <p class="gb-note">
+          <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+          방명록 글은 방문자의 브라우저에만 저장되며, 다른 사람에게는 보이지 않습니다.
+        </p>
       </form>
 
-      <ul class="gb-list" id="gbList" aria-live="polite"></ul>
+      <div class="gb-side">
+        <h3>남긴 글 목록 <small id="gbCount">0개</small></h3>
+        <ul class="gb-list" id="gbList" aria-live="polite"></ul>
+      </div>
     </div>
   </section>
 
 </main>
 
-<footer>© 2026 홍길동 · Claude Code와 함께 한 걸음씩</footer>
+<footer class="site-foot">
+  <div class="wrap">© 2026 맘은청춘 · Claude Code와 함께 만든 작품 포트폴리오</div>
+</footer>
 
 <script src="script.js"></script>
 </body>

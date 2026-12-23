@@ -10,29 +10,32 @@
 | 벽돌깨기 | [`game.html`](game.html) | 2D 아케이드 게임 | 방향키·마우스로 패들 이동, 스페이스바·클릭으로 발사, P로 일시정지 |
 | 우리 집 3D 투어 | [`home-3d.html`](home-3d.html) | 3D 공간 투어 (Three.js) | 버튼으로 공간 15곳 둘러보기 |
 | 숲속 열쇠 찾기 | [`world.html`](world.html) | 3D 1인칭 미니 RPG (Three.js) | WASD·방향키 이동, 마우스로 시점, E로 줍기·열기, Shift로 달리기 |
+| 블록 드롭 | [`blockdrop.html`](blockdrop.html) | 2D 퍼즐 게임 | 방향키, Space, P |
 
-포트폴리오 페이지(`index.html`)에는 작품 카드와 방명록이 있어요. 방명록은 브라우저 저장소(localStorage)에만 저장돼요.
+포트폴리오 페이지(`index.html`)는 어두운 배경의 네온 아케이드 디자인이에요. 작품 카드와 종류별 필터(3D·게임), 네온 폭죽 버튼, 만든 방법 소개, 방명록이 있어요. 방명록은 브라우저 저장소(localStorage)에만 저장돼요.
 
 ## 실행 방법
 
 1. 이 저장소를 내려받거나 복제합니다.
 2. `index.html`을 더블클릭해 브라우저로 엽니다.
-3. 작품 카드의 **▶ 플레이하기 / 둘러보기** 버튼을 누릅니다.
+3. 작품 카드의 **▶ 플레이하기 / 보기** 버튼을 누릅니다.
 
 > 3D 작품은 Three.js를 인터넷(unpkg)에서 불러오므로 인터넷 연결이 필요해요.
+> 메인 페이지 글꼴(Noto Sans KR, Orbitron)도 인터넷에서 불러오지만, 연결이 없으면 기본 글꼴로 보일 뿐 디자인은 깨지지 않아요.
 
 ## 파일 구성
 
 ```
 my-arcade/
 ├── index.html        포트폴리오 메인 페이지 (소개 · 작품 · 방명록)
-├── style.css         index.html 전용 스타일
-├── script.js         index.html 전용 스크립트 (방명록, 메뉴 강조)
-├── common.css        모든 페이지가 함께 쓰는 색과 상단 메뉴
+├── style.css         index.html 전용 스타일 (네온 아케이드 디자인)
+├── script.js         index.html 전용 스크립트 (시계, 휴대폰 메뉴, 필터, 폭죽, 방명록)
+├── common.css        게임·3D 페이지가 함께 쓰는 색과 상단 메뉴
 ├── game.html         벽돌깨기
 ├── home-3d.html      우리 집 3D 투어
 ├── world.html        숲속 열쇠 찾기
-├── thumbs/           작품 카드 썸네일 이미지
+├── blockdrop.html    블록 드롭
+├── thumbs/           작품 카드 이미지 (neon-*.jpg: 지금 메인 페이지용, *.png: 예전 게임 화면 캡처)
 ├── NOTES.md          벽돌깨기 조작법·규칙·수정 기록
 └── PLAN.md           숲속 열쇠 찾기 기획 메모
 ```
@@ -43,8 +46,8 @@ my-arcade/
 | --- | --- |
 | `breakout.html` | 벽돌깨기 이전 버전 (공통 메뉴 적용 전) |
 | `forest.html` | 숲속 열쇠 찾기 이전 버전 (공통 메뉴 적용 전) |
-| `blockdrop.html`, `game _tetris.html` | 블록 드롭 (떨어지는 블록 게임). 두 파일은 내용이 같아요 |
-| `index - 초기본.html` | 메인 페이지 초기 버전 (공통 메뉴 적용 전) |
+| `game _tetris.html` | `blockdrop.html`(블록 드롭)과 내용이 같은 사본 |
+| `index - 초기본.html` | 메인 페이지 초기 버전 (네온 디자인·공통 메뉴 적용 전) |
 
 ## 만든 방법
 

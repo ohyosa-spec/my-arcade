@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════
    공통 스타일: 모든 페이지가 함께 쓰는 색과 상단 메뉴
-   (index.html, game.html, home-3d.html, world.html)
+   (game.html, home-3d.html, world.html — index.html은 style.css 사용)
    ═══════════════════════════════════════════════════ */
 :root {
   --bg: #FAF6EE;
